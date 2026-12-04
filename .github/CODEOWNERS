@@ -1,0 +1,30 @@
+# Who must approve a change to each path. GitHub enforces this only when branch protection on
+# `main` has "Require review from Code Owners" turned on.
+# The last matching line wins, so the general rule comes first.
+#
+# DRAFT: the team names below are placeholders. Replace them with real GitHub teams or users
+# that have write access to this repository; GitHub ignores owners it cannot resolve.
+
+# Everything else: any developer on the team.
+*                               @harvest-technology/harbourtown-developers
+
+# What "correct" means: the product owner's examples and the specs.
+/test/acceptance/               @harvest-technology/harbourtown-product-owner
+/specs/                         @harvest-technology/harbourtown-product-owner
+
+# Release notes record who approved each change.
+/RELEASES.md                    @harvest-technology/harbourtown-product-owner
+
+# Instructions for agents, and the decision-rights table.
+/AGENTS.md                      @harvest-technology/harbourtown-product-owner @harvest-technology/harbourtown-leads
+/CLAUDE.md                      @harvest-technology/harbourtown-product-owner @harvest-technology/harbourtown-leads
+/.claude/                       @harvest-technology/harbourtown-leads
+
+# The checks, the test selection and dependencies: changing these can switch off a gate.
+/.github/                       @harvest-technology/harbourtown-leads
+/package.json                   @harvest-technology/harbourtown-leads
+/package-lock.json              @harvest-technology/harbourtown-leads
+/tsconfig.json                  @harvest-technology/harbourtown-leads
+
+# The register fixtures the acceptance examples depend on.
+/permits/src/registers.ts       @harvest-technology/harbourtown-product-owner @harvest-technology/harbourtown-leads

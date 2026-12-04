@@ -15,6 +15,8 @@ export type Permit = {
   end: string;
   price: number;
   paid: boolean;
+  /** The plates this permit has covered, oldest first, each from the day it took over. */
+  plates: { plate: string; from: string }[];
 };
 
 export type Request = { resident: string; address: string; plate: string };
@@ -27,6 +29,13 @@ export function addMonths(day: string, months: number): string {
   const date = new Date(`${day}T00:00:00Z`);
   date.setUTCMonth(date.getUTCMonth() + months);
   return date.toISOString().slice(0, 10);
+}
+
+/** The plate the permit covered on `day`. `plate` is the current one. */
+export function plateOn(permit: Permit, day: string): string {
+  let plate = permit.plates[0]?.plate ?? permit.plate;
+  for (const entry of permit.plates) if (entry.from <= day) plate = entry.plate;
+  return plate;
 }
 
 /** Whether the permit lets its plate park on `day`. */
@@ -79,20 +88,54 @@ export class PermitBook {
     permit.paid = true;
   }
 
-  /** Moves a permit to another vehicle. Not built yet: see specs/. */
+  /**
+   * Moves a permit to another vehicle of its holder, from `today` on. The permit keeps its
+   * end date and price, and its renewals for the old plate move with it. See specs/move-permit.md.
+   */
   move(
     permitId: number,
     plate: string,
     resident: string,
     today: string,
   ): Result {
-    return { ok: false, reason: 'Moving a permit is not built yet.' };
+    const permit = this.permits.find((candidate) => candidate.id === permitId);
+    if (!permit) return { ok: false, reason: 'No such permit.' };
+    if (permit.holder !== resident)
+      return { ok: false, reason: 'Only the permit holder can move it.' };
+    if (!this.registers.livesAt(resident, permit.address))
+      return { ok: false, reason: 'You are not registered at this address.' };
+    if (!this.registers.keeps(resident, plate))
+      return { ok: false, reason: 'This vehicle is not registered to you.' };
+    if (!isValid(permit, today))
+      return {
+        ok: false,
+        reason: 'Only a paid permit that is valid today can be moved.',
+      };
+    const oldPlate = plateOn(permit, today);
+    if (plate === oldPlate)
+      return { ok: false, reason: 'The permit is already for this vehicle.' };
+    // Open question in the spec: until the team decides, refuse.
+    if (this.mayPark(plate, today))
+      return { ok: false, reason: 'This vehicle already has a valid permit.' };
+
+    const renewals = this.permits.filter(
+      (candidate) =>
+        candidate.holder === permit.holder &&
+        candidate.address === permit.address &&
+        candidate.plate === oldPlate &&
+        candidate.start >= permit.end,
+    );
+    for (const moved of [permit, ...renewals]) {
+      moved.plate = plate;
+      moved.plates.push({ plate, from: today });
+    }
+    return { ok: true, permit };
   }
 
   /** Whether any permit lets the plate park on `day`. */
   mayPark(plate: string, day: string): boolean {
     return this.permits.some(
-      (permit) => permit.plate === plate && isValid(permit, day),
+      (permit) => plateOn(permit, day) === plate && isValid(permit, day),
     );
   }
 
@@ -106,6 +149,7 @@ export class PermitBook {
       end: addMonths(request.start, MONTHS),
       price,
       paid: false,
+      plates: [{ plate: request.plate, from: request.start }],
     };
     this.permits.push(permit);
     return { ok: true, permit };
