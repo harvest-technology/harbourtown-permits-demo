@@ -49,17 +49,14 @@ import { harbourtown } from '../../permits/src/registers.ts';
 
 test('AC1: moving a permit follows our agreed rule', () => {
   const expected: {
-    moveAllowed: boolean | null;
-    oldPlateMayPark: boolean | null;
-    newPlateMayPark: boolean | null;
+    moveAllowed: boolean;
+    oldPlateMayPark: boolean;
+    newPlateMayPark: boolean;
   } = {
-    moveAllowed: null,
-    oldPlateMayPark: null,
-    newPlateMayPark: null,
+    moveAllowed: true,
+    oldPlateMayPark: false,
+    newPlateMayPark: true,
   };
-  for (const [decision, value] of Object.entries(expected)) {
-    assert.notEqual(value, null, `Choose ${decision} from AC1 before running.`);
-  }
 
   const book = new PermitBook(harbourtown);
   const owner = 'R-1001';
