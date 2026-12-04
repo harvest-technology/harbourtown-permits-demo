@@ -7,15 +7,19 @@ See [the spec guide](README.md) for the API, fictional test data and a copyable 
 ## Intent
 
 As a resident, I want to move my parking permit to my new car, so that
-[the benefit for the resident].
+it can keep using one parking permit without buying a new permit.
 
 ## Constraints
 
-- Who may request the move? [Decide.]
-- Which new vehicles are allowed, and how is that checked? [Decide.]
-- When does the new plate become valid, and when does the old one stop? [Decide.]
-- What happens to the permit's end date and price? [Decide.]
-- Which permit states allow a move, such as paid, unpaid or expired? [Decide.]
+- Who may request the move? Only the registered resident who owns the permit.
+- Which new vehicles are allowed, and how is that checked? The new plate must
+  be registered to the same resident and address.
+- When does the new plate become valid, and when does the old one stop? The new
+  plate becomes valid on the move date; the old plate stops parking on that date.
+- What happens to the permit's end date and price? Keep the permit end date and
+  price unchanged.
+- Which permit states allow a move, such as paid, unpaid or expired? Allow moves
+  for paid permits only; refuse unpaid and expired permits.
 
 ## Acceptance criteria
 
@@ -24,14 +28,14 @@ your test name. Add more rows for other decisions your team makes.
 
 | ID  | Given                                                       | When                                        | Then                                                       |
 | --- | ----------------------------------------------------------- | ------------------------------------------- | ---------------------------------------------------------- |
-| AC1 | [Resident, paid or unpaid permit, old plate and new plate.] | [Who requests the move, and on which date?] | [Allowed or refused? Which plate may park, and from when?] |
+| AC1 | R-1001, a paid permit for HT-101-A, and HT-102-B registered to R-1001 | R-1001 requests the move on 2026-11-05 | Move is allowed; HT-101-A may not park and HT-102-B may park on 2026-11-05 |
 
 ## Out of scope
 
-[Name what this change must not alter. Consider existing requests, payments
-and renewals; do not ask the agent to tidy up unrelated behaviour.]
+Existing permits, payments, renewals, cancellation rules, and requests for other
+residents must remain unchanged.
 
 ## Instruction
 
-[Write how the agent handles gaps. For example: list assumptions before coding;
-stop and ask when a decision concerns money or personal data.]
+List assumptions before coding, stop and ask before decisions involving money or
+personal data, and implement only the move rules specified here.

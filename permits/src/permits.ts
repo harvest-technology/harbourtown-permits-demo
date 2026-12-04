@@ -15,6 +15,7 @@ export type Permit = {
   end: string;
   price: number;
   paid: boolean;
+  plateHistory: { plate: string; start: string }[];
 };
 
 export type Request = { resident: string; address: string; plate: string };
@@ -52,7 +53,7 @@ export class PermitBook {
     const current = this.permits.find(
       (permit) =>
         permit.holder === resident &&
-        permit.plate === plate &&
+        this.effectivePlate(permit, today) === plate &&
         isValid(permit, today),
     );
     if (current) {
@@ -79,21 +80,58 @@ export class PermitBook {
     permit.paid = true;
   }
 
-  /** Moves a permit to another vehicle. Not built yet: see specs/. */
+  /** Moves a paid permit to another vehicle registered to the same holder and address. */
   move(
     permitId: number,
     plate: string,
     resident: string,
     today: string,
   ): Result {
-    return { ok: false, reason: 'Moving a permit is not built yet.' };
+    const permit = this.permits.find((candidate) => candidate.id === permitId);
+    if (!permit)
+      return { ok: false, reason: `No permit ${permitId}.` };
+    if (resident !== permit.holder)
+      return { ok: false, reason: 'Only the permit holder may move this permit.' };
+    if (!permit.paid)
+      return { ok: false, reason: 'Only paid permits may be moved.' };
+    if (today < permit.start)
+      return { ok: false, reason: 'The move date cannot be before the permit start.' };
+    if (today >= permit.end)
+      return { ok: false, reason: 'Expired permits cannot be moved.' };
+    const effectivePlate = this.effectivePlate(permit, today);
+    if (plate === effectivePlate)
+      return { ok: false, reason: 'The permit is already for this vehicle.' };
+    if (
+      !this.registers.keeps(resident, plate) ||
+      !this.registers.livesAt(resident, permit.address)
+    )
+      return {
+        ok: false,
+        reason: 'The vehicle is not registered to the permit holder at this address.',
+      };
+
+    permit.plate = plate;
+    permit.plateHistory.push({ plate, start: today });
+    permit.plateHistory.sort((left, right) => left.start.localeCompare(right.start));
+    permit.plate = permit.plateHistory[permit.plateHistory.length - 1].plate;
+    return { ok: true, permit };
   }
 
   /** Whether any permit lets the plate park on `day`. */
   mayPark(plate: string, day: string): boolean {
-    return this.permits.some(
-      (permit) => permit.plate === plate && isValid(permit, day),
-    );
+    return this.permits.some((permit) => {
+      if (!isValid(permit, day))
+        return false;
+
+      const currentPlate = this.effectivePlate(permit, day);
+      return currentPlate === plate;
+    });
+  }
+
+  private effectivePlate(permit: Permit, day: string): string | undefined {
+    return permit.plateHistory
+      .filter((period) => period.start <= day)
+      .at(-1)?.plate;
   }
 
   private issue(request: Request & { start: string }, price: number): Result {
@@ -106,6 +144,7 @@ export class PermitBook {
       end: addMonths(request.start, MONTHS),
       price,
       paid: false,
+      plateHistory: [{ plate: request.plate, start: request.start }],
     };
     this.permits.push(permit);
     return { ok: true, permit };
